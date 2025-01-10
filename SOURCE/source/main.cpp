@@ -59,7 +59,19 @@ int main(int argc, char* args[])
 				if (e.key.keysym.scancode == SDL_SCANCODE_F1)
 					pRenderer->ToggleRenderMethod();
 				else if (e.key.keysym.scancode == SDL_SCANCODE_F2)
+					pRenderer->ToggleRotateMeshes();
+				else if (e.key.keysym.scancode == SDL_SCANCODE_F3)
+					pRenderer->ToggleFireFXMesh();
+				else if (e.key.keysym.scancode == SDL_SCANCODE_F4)
 					pRenderer->CycleSamplerState();
+				else if (e.key.keysym.scancode == SDL_SCANCODE_F5)
+					pRenderer->CycleShadingMode();
+				else if (e.key.keysym.scancode == SDL_SCANCODE_F6)
+					pRenderer->ToggleNormalMap();
+				else if (e.key.keysym.scancode == SDL_SCANCODE_F7)
+					pRenderer->ToggleDepth();
+				else if (e.key.keysym.scancode == SDL_SCANCODE_F8)
+					pRenderer->ToggleShowBoundingBoxes();
 				break;
 			case SDL_KEYUP:
 				//Test for a key

@@ -1,11 +1,11 @@
-#include "pch.h"
-#include <cassert>
-
-#include "ColorRGB.h"
-
 #include "Vector2.h"
 #include "Vector3.h"
 #include "Vector4.h"
+#include "ColorRGB.h"
+
+#include "MathHelpers.h"
+#include <cassert>
+#include <cmath>
 
 namespace dae {
 	const Vector3 Vector3::UnitX = Vector3{ 1, 0, 0 };
@@ -19,7 +19,7 @@ namespace dae {
 
 	Vector3::operator ColorRGB() const
 	{
-		return ColorRGB(x, y, z);
+		return ColorRGB{ x, y, z };
 	}
 
 	Vector3::Vector3(const Vector3& from, const Vector3& to) : x(to.x - from.x), y(to.y - from.y), z(to.z - from.z){}
@@ -95,25 +95,25 @@ namespace dae {
 	}
 
 #pragma region Operator Overloads
-	Vector3 Vector3::operator*(float scale) const
-	{
-		return { x * scale, y * scale, z * scale };
-	}
+	//Vector3 Vector3::operator*(float scale) const
+	//{
+	//	return { x * scale, y * scale, z * scale };
+	//}
 
-	Vector3 Vector3::operator/(float scale) const
-	{
-		return { x / scale, y / scale, z / scale };
-	}
+	//Vector3 Vector3::operator/(float scale) const
+	//{
+	//	return { x / scale, y / scale, z / scale };
+	//}
 
-	Vector3 Vector3::operator+(const Vector3& v) const
-	{
-		return { x + v.x, y + v.y, z + v.z };
-	}
+	//Vector3 Vector3::operator+(const Vector3& v) const
+	//{
+	//	return { x + v.x, y + v.y, z + v.z };
+	//}
 
-	Vector3 Vector3::operator-(const Vector3& v) const
-	{
-		return { x - v.x, y - v.y, z - v.z };
-	}
+	//Vector3 Vector3::operator-(const Vector3& v) const
+	//{
+	//	return { x - v.x, y - v.y, z - v.z };
+	//}
 
 	Vector3 Vector3::operator-() const
 	{
@@ -169,5 +169,34 @@ namespace dae {
 		if (index == 1) return y;
 		return z;
 	}
+
+	bool Vector3::operator==(const Vector3& v) const
+	{
+		return AreEqual(x, v.x) && AreEqual(y, v.y) && AreEqual(z, v.z);
+	}
 #pragma endregion
+	Vector3 operator*(float scale, const Vector3& v)
+	{
+		return v * scale;
+	}
+	Vector3 operator*(const Vector3& v, float scale)
+	{
+		return { v.x * scale, v.y * scale, v.z * scale };
+	}
+	Vector3 operator+(const Vector3& v1, const Vector3& v2)
+	{
+		return { v1.x + v2.x, v1.y + v2.y, v1.z + v2.z };
+	}
+	Vector3 operator-(const Vector3& v1, const Vector3& v2)
+	{
+		return { v1.x - v2.x, v1.y - v2.y, v1.z - v2.z };
+	}
+	Vector3 operator-(const Vector3& v, float value)
+	{
+		return { v.x - value, v.y - value, v.z - value };
+	}
+	Vector3 operator/(const Vector3& v, float scale)
+	{
+		return { v.x / scale, v.y / scale, v.z / scale };
+	}
 }

@@ -3,6 +3,7 @@
 #include "Mesh.h"
 #include "Camera.h"
 #include "Utils.h"
+#include "Texture.h"
 
 namespace dae {
 
@@ -111,6 +112,17 @@ namespace dae {
 	void Renderer::Update(const Timer* pTimer)
 	{
 		m_pCamera->Update(pTimer);
+
+		if (m_RotateMeshes)
+		{
+			const float radPerSec{ 1.f };
+			for (std::unique_ptr<Mesh>& pMesh : m_pMeshes)
+			{
+				Matrix t = Matrix::CreateTranslation(pMesh->m_WorldMatrix.GetTranslation());
+				Matrix tInv = Matrix::CreateTranslation(-pMesh->m_WorldMatrix.GetTranslation());
+				pMesh->m_WorldMatrix *= tInv * Matrix::CreateRotationY(radPerSec * pTimer->GetElapsed()) * t;
+			}
+		}
 	}
 
 	void Renderer::Render()
@@ -131,6 +143,23 @@ namespace dae {
 		}
 	}
 
+	float Renderer::Remap(float value, float low1, float high1, float low2, float high2) const
+	{
+		float percInLow = (value - low1) / (high1 - low1);
+		percInLow = std::max(0.f, std::min(percInLow, 1.f));
+		return low2 + percInLow * (high2 - low2);
+	}
+
+	void Renderer::SetPixelColor(const ColorRGB& c, int px, int py)
+	{
+		//Update Color in Buffer
+		int pixelIdx = px + py * m_Width;
+		m_pBackBufferPixels[pixelIdx] = SDL_MapRGB(m_pBackBuffer->format,
+			static_cast<uint8_t>(c.r * 255),
+			static_cast<uint8_t>(c.g * 255),
+			static_cast<uint8_t>(c.b * 255));
+	}
+
 	void Renderer::RenderCPU()
 	{
 		//Lock BackBuffer
@@ -144,7 +173,7 @@ namespace dae {
 
 		for (std::unique_ptr<Mesh>& pMesh : m_pMeshes)
 		{
-			if (pMesh->m_RenderMethod == Mesh::RenderMethod::DirectXRasterizer)
+			if (!pMesh->m_Visible || pMesh->m_RenderMethod == Mesh::RenderMethod::DirectXRasterizer)
 				continue;
 
 			//### PROJECTION STAGE ###
@@ -179,7 +208,10 @@ namespace dae {
 				CPUVertexNDCToScreenSpace(triangle[2]);
 
 				//### RASTERIZATION STAGE ###
-				CPURasterize(triangle, pMesh->GetMaterial());
+				if (m_ShowBoundingBoxes)
+					CPUDrawTriangleBoundingBox(triangle);
+				else
+					CPURasterize(triangle, pMesh->GetMaterial());
 			}
 		}
 
@@ -285,66 +317,98 @@ namespace dae {
 		}
 	}
 
+	void Renderer::CPUDrawTriangleBoundingBox(const ScreenProjTriangle& triangle)
+	{
+		Bounds2DInt bounds = triangle.GetBounds2DInt(0, m_Width, 0, m_Height);
+		for (int px{ bounds.xMin }; px < bounds.xMax; ++px)
+		{
+			for (int py{ bounds.yMin }; py < bounds.yMax; ++py)
+			{
+				SetPixelColor(colors::White, px, py);
+			}
+		}
+	}
+
 	void Renderer::CPUPixelShader(const PixelData& p, const Material& mat)
 	{
 		ColorRGB finalColor{ 1.f, 1.f, 1.f };
-		//const Vector3 lightDirection = { 0.577f, -0.577, 0.577 };
-		//const float lightIntensity = 7.f;
-		//const float shininess = 25.f;
-		//const ColorRGB ambientColor = { 0.03f, 0.03f, 0.03f };
+		const Vector3 lightDirection = { 0.577f, -0.577, 0.577 };
+		const float lightIntensity = 7.f;
+		const float shininess = 25.f;
+		const ColorRGB ambientColor = { 0.03f, 0.03f, 0.03f };
 
-		//if (m_ShowDepth)
-		//{
-		//	float depthColor = Remap(p.position.z, 0.985f, 1.f, 0.f, 1.f); //0.9998f
-		//	finalColor = { depthColor, depthColor, depthColor };
-		//}
-		//else
-		//{
-		//	Vector3 normal = p.normal;
-		//	if (m_ShowNormalMap)
-		//	{
-		//		Vector3 biNormal = Vector3::Cross(normal, p.tangent);
-		//		Matrix tangentSpaceAxis = Matrix{ p.tangent, biNormal, normal, Vector3::Zero };
-		//		normal = mat.pNormalMap->Sample(p.uv); //x,y: 0->1 z: 0.5->1
-		//		normal = (2.f * normal) - 1.f; //x,y: -1->1 z: 0->1
-		//		normal = tangentSpaceAxis.TransformVector(normal);
-		//	}
+		if (m_ShowDepth)
+		{
+			float depthColor = Remap(p.position.z, 0.985f, 1.f, 0.f, 1.f); //0.9998f
+			finalColor = { depthColor, depthColor, depthColor };
+		}
+		else
+		{
+			Vector3 normal = p.normal;
+			if (m_ShowNormalMap)
+			{
+				Vector3 biNormal = Vector3::Cross(normal, p.tangent);
+				Matrix tangentSpaceAxis = Matrix{ p.tangent, biNormal, normal, Vector3::Zero };
+				normal = mat.pNormalMap->Sample(p.uv); //x,y: 0->1 z: 0.5->1
+				normal = (2.f * normal) - 1.f; //x,y: -1->1 z: 0->1
+				normal = tangentSpaceAxis.TransformVector(normal);
+			}
 
-		//	float observedArea = 1.f;
-		//	if (m_ShadingMode == ShadingMode::ObservedArea || m_ShadingMode == ShadingMode::Combined)
-		//		observedArea = std::max(0.f, Vector3::Dot(-lightDirection, normal));
+			float observedArea = 1.f;
+			if (m_ShadingMode == ShadingMode::ObservedArea || m_ShadingMode == ShadingMode::Combined)
+				observedArea = std::max(0.f, Vector3::Dot(-lightDirection, normal));
 
-		//	float kd = 0.7f;
-		//	ColorRGB pixelColor = mat.pDiffuseMap->Sample(p.uv);
-		//	ColorRGB diffuse{};
-		//	if (m_ShadingMode == ShadingMode::Diffuse || m_ShadingMode == ShadingMode::Combined)
-		//		diffuse = Lambert(kd, pixelColor);
+			float kd = 0.7f;
+			ColorRGB pixelColor = mat.pDiffuseMap->Sample(p.uv);
+			ColorRGB diffuse{};
+			if (m_ShadingMode == ShadingMode::Diffuse || m_ShadingMode == ShadingMode::Combined)
+				diffuse = Lambert(kd, pixelColor);
 
-		//	float ks = 1 - 0.7f;
-		//	ColorRGB specularColor = mat.pSpecularMap->Sample(p.uv);
-		//	float glossiness = shininess * mat.pGlossinessMap->Sample(p.uv).r;
-		//	ColorRGB specular{};
-		//	if (m_ShadingMode == ShadingMode::Specular || m_ShadingMode == ShadingMode::Combined)
-		//		specular = Phong(ks, glossiness, specularColor, lightDirection, p.viewDirection, normal);
+			float ks = 1 - 0.7f;
+			ColorRGB specularColor = mat.pSpecularMap->Sample(p.uv);
+			float glossiness = shininess * mat.pGlossinessMap->Sample(p.uv).r;
+			ColorRGB specular{};
+			if (m_ShadingMode == ShadingMode::Specular || m_ShadingMode == ShadingMode::Combined)
+				specular = Phong(ks, glossiness, specularColor, lightDirection, p.viewDirection, normal);
 
-		//	ColorRGB BRDF{ colors::White };
-		//	if (m_ShadingMode != ShadingMode::ObservedArea)
-		//		BRDF = diffuse + specular + ambientColor;
+			ColorRGB BRDF{ colors::White };
+			if (m_ShadingMode != ShadingMode::ObservedArea)
+				BRDF = diffuse + specular + ambientColor;
 
-		//	finalColor = lightIntensity * BRDF * observedArea;
-		//	//finalColor = (specular + ambientColor) * lightIntensity;
-		//	//finalColor = ColorRGB{ glossiness , glossiness , glossiness };
-		//	//finalColor = ColorRGB{ observedArea , observedArea , observedArea };
-		//	//finalColor = ColorRGB{ normal.x, normal.y, normal.z };
-		//}
+			finalColor = lightIntensity * BRDF * observedArea;
+		}
 
 		//Update Color in Buffer
 		finalColor.MaxToOne();
-		int pixelIdx = (int)p.position.x + (int)p.position.y * m_Width;
-		m_pBackBufferPixels[pixelIdx] = SDL_MapRGB(m_pBackBuffer->format,
-			static_cast<uint8_t>(finalColor.r * 255),
-			static_cast<uint8_t>(finalColor.g * 255),
-			static_cast<uint8_t>(finalColor.b * 255));
+		SetPixelColor(finalColor, int(p.position.x), int(p.position.y));
+	}
+
+	/**
+	 * \param kd Diffuse Reflection Coefficient
+	 * \param cd Diffuse Color
+	 * \return Lambert Diffuse Color
+	 */
+	ColorRGB Renderer::Lambert(float kd, const ColorRGB& cd) const
+	{
+		return (kd * cd) / PI; //divide by PI for equal distribution over the hemisphere
+	}
+
+	/**
+	 * \param ks Specular Reflection Coefficient
+	 * \param exp Phong Exponent
+	 * \param specularColor
+	 * \param l Incoming (incident) Light Direction
+	 * \param v View Direction
+	 * \param n Normal of the Surface
+	 * \return Phong Specular Color
+	 */
+	ColorRGB Renderer::Phong(float ks, float exp, const ColorRGB& specularColor, const Vector3& l, const Vector3& v, const Vector3& n) const
+	{
+		Vector3 reflection = l - 2 * Vector3::Dot(n, l) * n;
+		//reflection of the incoming light ray around the normal could point away from the view direction
+		//clamp to 0 to avoid negative values and weird results
+		float dot = std::max(0.f, Vector3::Dot(reflection, v));
+		return specularColor * ks * std::powf(dot, exp);
 	}
 
 	void Renderer::RenderGPU() const
@@ -371,6 +435,21 @@ namespace dae {
 		++idx %= int(RenderMethod::Count);
 		m_RenderMethod = RenderMethod(idx);
 		SetRenderMethod();
+	}
+
+	void Renderer::ToggleShowBoundingBoxes()
+	{
+		m_ShowBoundingBoxes = !m_ShowBoundingBoxes;
+	}
+
+	void Renderer::ToggleRotateMeshes()
+	{
+		m_RotateMeshes = !m_RotateMeshes;
+	}
+
+	void Renderer::ToggleFireFXMesh()
+	{
+		m_pMeshes[1]->m_Visible = !m_pMeshes[1]->m_Visible;
 	}
 
 	HRESULT Renderer::InitializeDirectX()
@@ -495,5 +574,26 @@ namespace dae {
 		++idx %= int(EffectBase::SamplerState::Count);
 		m_SamplerState = EffectBase::SamplerState(idx);
 		std::cout << "SamplerState changed to: " << EffectBase::s_SamplerStateNames[idx] << "\n";
+	}
+
+	void Renderer::CycleShadingMode()
+	{
+		if (m_ShowDepth)
+			return;
+		int currentIdx = int(m_ShadingMode);
+		++currentIdx %= int(ShadingMode::Count);
+		m_ShadingMode = ShadingMode(currentIdx);
+	}
+
+	void Renderer::ToggleNormalMap()
+	{
+		if (m_ShowDepth)
+			return;
+		m_ShowNormalMap = !m_ShowNormalMap;
+	}
+
+	void Renderer::ToggleDepth()
+	{
+		m_ShowDepth = !m_ShowDepth;
 	}
 }

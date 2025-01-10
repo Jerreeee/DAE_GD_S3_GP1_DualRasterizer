@@ -42,6 +42,7 @@ namespace dae
 		RenderMethod m_RenderMethod{};
 		Material::Type m_MaterialType{};
 		Matrix m_WorldMatrix{};
+		bool m_Visible{ true };
 
 		//CPU Rasterizer
 		std::vector<VertexIn> m_Vertices{};

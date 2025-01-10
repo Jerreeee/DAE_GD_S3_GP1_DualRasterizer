@@ -28,7 +28,7 @@ namespace dae
 		float totalYaw{};
 		float localOffsetZ{};
 
-		const float movementSpeed{ 15.f };
+		const float movementSpeed{ 30.0f };
 
 		Matrix worldMatrix{};
 		Matrix viewMatrix{};
@@ -97,7 +97,7 @@ namespace dae
 
 			//Keyboard Input
 			const uint8_t* pKeyboardState = SDL_GetKeyboardState(nullptr);
-			
+
 			//Mouse Input
 			int relMouseX{}, relMouseY{};
 			int mouseX{}, mouseY{};
@@ -110,7 +110,7 @@ namespace dae
 			if (LMBPressed || RMBPressed)
 			{
 				const float scale{ 0.01f };
-				
+
 				if (!LMBPressed && RMBPressed) //rotate pitch world
 					totalPitch += -relMouseY * scale;
 				if (LMBPressed != RMBPressed) //rotate yaw world
@@ -122,9 +122,9 @@ namespace dae
 				forward = rot.TransformVector(Vector3::UnitZ);
 
 				if (LMBPressed && RMBPressed) //World move up/down
-					origin += movementSpeed * 0.5f * -relMouseY * Vector3::UnitY * deltaTime;
+					origin += movementSpeed * 10.f * -relMouseY * Vector3::UnitY * deltaTime;
 				else if (LMBPressed) //local move forward/backward
-					localOffsetZ += movementSpeed * 0.5f * -relMouseY * deltaTime;
+					localOffsetZ += movementSpeed * 20.f * -relMouseY * deltaTime;
 			}
 			else //reset local offset
 				localOffsetZ = 0;

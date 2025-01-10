@@ -29,6 +29,7 @@ namespace dae
 		static Vector3 Project(const Vector3& v1, const Vector3& v2);
 		static Vector3 Reject(const Vector3& v1, const Vector3& v2);
 		static Vector3 Reflect(const Vector3& v1, const Vector3& v2);
+		static Vector3 Lico(float f1, const Vector3& v1, float f2, const Vector3& v2, float f3, const Vector3& v3);
 
 		Vector4 ToPoint4() const;
 		Vector4 ToVector4() const;
@@ -36,10 +37,10 @@ namespace dae
 		Vector2 GetXY() const;
 
 		//Member Operators
-		Vector3 operator*(float scale) const;
-		Vector3 operator/(float scale) const;
-		Vector3 operator+(const Vector3& v) const;
-		Vector3 operator-(const Vector3& v) const;
+		//Vector3 operator*(float scale) const;
+		//Vector3 operator/(float scale) const;
+		//Vector3 operator+(const Vector3& v) const;
+		//Vector3 operator-(const Vector3& v) const;
 		Vector3 operator-() const;
 		//Vector3& operator-();
 		Vector3& operator+=(const Vector3& v);
@@ -49,6 +50,8 @@ namespace dae
 		float& operator[](int index);
 		float operator[](int index) const;
 
+		bool operator==(const Vector3& v) const;
+
 		static const Vector3 UnitX;
 		static const Vector3 UnitY;
 		static const Vector3 UnitZ;
@@ -56,8 +59,10 @@ namespace dae
 	};
 
 	//Global Operators
-	inline Vector3 operator*(float scale, const Vector3& v)
-	{
-		return { v.x * scale, v.y * scale, v.z * scale };
-	}
+	Vector3 operator*(float scale, const Vector3& v);
+	Vector3 operator*(const Vector3& v, float scale);
+	Vector3 operator+(const Vector3& v1, const Vector3& v2);
+	Vector3 operator-(const Vector3& v1, const Vector3& v2);
+	Vector3 operator-(const Vector3& v, float value);
+	Vector3 operator/(const Vector3& v, float scale);
 }

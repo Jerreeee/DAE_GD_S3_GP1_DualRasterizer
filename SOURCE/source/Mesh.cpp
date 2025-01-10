@@ -161,6 +161,9 @@ namespace dae
 
 	void Mesh::RenderGPU(ID3D11DeviceContext* pDeviceContext, const Matrix& viewProjMat, const Vector3& cameraPos, EffectBase::SamplerState diffuseSamplerState) const
 	{
+		if (!m_Visible || m_RenderMethod == RenderMethod::CPURasterizer)
+			return;
+
 		//1. Set Primitive Topology
 		pDeviceContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 		

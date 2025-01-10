@@ -6,8 +6,12 @@
 
 namespace dae
 {
-	Texture::Texture(ID3D11Device* pDevice, SDL_Surface* pSurface)
+	Texture::Texture(ID3D11Device* pDevice, SDL_Surface* pSurface) :
+		//CPU init
+		m_pSurface{ pSurface },
+		m_pSurfacePixels{ (uint32_t*)pSurface->pixels }
 	{
+		//GPU init
 		DXGI_FORMAT format = DXGI_FORMAT_R8G8B8A8_UNORM;
 		D3D11_TEXTURE2D_DESC desc{};
 		desc.Width = pSurface->w;
@@ -28,8 +32,6 @@ namespace dae
 		initData.SysMemSlicePitch = static_cast<UINT>(pSurface->h * pSurface->pitch);
 		HRESULT result = pDevice->CreateTexture2D(&desc, &initData, &m_pResource);
 
-		SDL_FreeSurface(pSurface);
-
 		D3D11_SHADER_RESOURCE_VIEW_DESC SRVDesc{};
 		SRVDesc.Format = format;
 		SRVDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
@@ -39,6 +41,8 @@ namespace dae
 
 	Texture::~Texture()
 	{
+		SDL_FreeSurface(m_pSurface);
+
 		m_pResource->Release();
 		m_pSRV->Release();
 	}
@@ -49,6 +53,20 @@ namespace dae
 		if (!pSurface)
 			return nullptr;
 		return new Texture(pDevice, pSurface);
+	}
+
+	ColorRGB Texture::Sample(const Vector2& uv) const
+	{
+		//Sample the correct texel for the given uv
+		Vector2 uvClamped{};
+		uvClamped.x = std::max(0.f, std::min(1.f, uv.x));
+		uvClamped.y = std::max(0.f, std::min(1.f, uv.y));
+		uint32_t x = uint32_t(std::roundf(uvClamped.x * m_pSurface->w));
+		uint32_t y = uint32_t(std::roundf(uvClamped.y * m_pSurface->h));
+		uint32_t pixel = m_pSurfacePixels[x + y * m_pSurface->w];
+		uint8_t r{}, g{}, b{};
+		SDL_GetRGB(pixel, m_pSurface->format, &r, &g, &b);
+		return ColorRGB{ float(r) / 255, float(g) / 255, float(b) / 255 };
 	}
 
 	ID3D11ShaderResourceView* Texture::GetSRV() const
