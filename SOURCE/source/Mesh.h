@@ -20,8 +20,8 @@ namespace dae
 		struct InitData
 		{
 			RenderMethod renderMethod{ RenderMethod::Both };
-			Matrix worldMatrix{};
 			Material::Type materialType{};
+			Matrix worldMatrix{};
 			std::vector<VertexIn> vertices{};
 			std::vector<uint32_t> indices{};
 			std::string diffuseMapFilePath{};
@@ -40,8 +40,8 @@ namespace dae
 		/* Public so all data members can be accessed from Renderer
 		same as with the CPU rasterizer where the Mesh was a struct with everything public */
 		RenderMethod m_RenderMethod{};
-		Matrix m_WorldMatrix{};
 		Material::Type m_MaterialType{};
+		Matrix m_WorldMatrix{};
 
 		//CPU Rasterizer
 		std::vector<VertexIn> m_Vertices{};

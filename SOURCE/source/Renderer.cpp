@@ -72,8 +72,8 @@ namespace dae {
 		vehicleWorldMatrix *= Matrix::CreateRotationY(0.f * PI / 180.f);
 
 		Mesh::InitData vehicleMeshData{ Mesh::RenderMethod::Both };
-		bool success = Utils::ParseOBJ("Resources/vehicle.obj", vehicleMeshData.vertices, vehicleMeshData.indices, true);
 		vehicleMeshData.worldMatrix = vehicleWorldMatrix;
+		bool success = Utils::ParseOBJ("Resources/vehicle.obj", vehicleMeshData.vertices, vehicleMeshData.indices, true);
 		vehicleMeshData.materialType = Material::Type::AllMaps;
 		vehicleMeshData.diffuseMapFilePath = "Resources/vehicle_diffuse.png";
 		vehicleMeshData.normalMapFilePath = "Resources/vehicle_normal.png";
@@ -81,13 +81,13 @@ namespace dae {
 		vehicleMeshData.glossinessMapFilePath = "Resources/vehicle_gloss.png";
 
 		Mesh::InitData fireMeshData{ Mesh::RenderMethod::DirectXRasterizer };
-		success = Utils::ParseOBJ("Resources/fireFX.obj", fireMeshData.vertices, fireMeshData.indices);
 		fireMeshData.worldMatrix = vehicleWorldMatrix;
-		vehicleMeshData.materialType = Material::Type::DiffuseMapOnly;
+		success = Utils::ParseOBJ("Resources/fireFX.obj", fireMeshData.vertices, fireMeshData.indices);
+		fireMeshData.materialType = Material::Type::DiffuseMapOnly;
 		fireMeshData.diffuseMapFilePath = "Resources/fireFX_diffuse.png";
 
 		m_pMeshes.emplace_back(std::make_unique<Mesh>(m_pDevice, std::move(vehicleMeshData)));
-		//m_pMeshes.emplace_back(std::make_unique<Mesh>(m_pDevice, std::move(fireMeshData)));
+		m_pMeshes.emplace_back(std::make_unique<Mesh>(m_pDevice, std::move(fireMeshData)));
 
 		m_CPURasterizerFunc = std::bind(&Renderer::RenderCPU, this);
 		m_DirectXRasterizerFunc = std::bind(&Renderer::RenderGPU, this);

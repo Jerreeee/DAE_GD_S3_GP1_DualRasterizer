@@ -4,13 +4,14 @@
 #include "Texture.h"
 #include "EffectAdvanced.h"
 #include "EffectSimple.h"
+#include "Utils.h"
 
 namespace dae
 {
 	Mesh::Mesh(ID3D11Device* pDevice, InitData&& data) :
 		m_RenderMethod{ data.renderMethod },
-		m_WorldMatrix{ data.worldMatrix },
 		m_MaterialType{ data.materialType },
+		m_WorldMatrix{ data.worldMatrix },
 		m_Vertices{ std::move(data.vertices) },
 		m_Indices{ std::move(data.indices) }
 	{
