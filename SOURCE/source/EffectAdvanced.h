@@ -1,8 +1,8 @@
 #pragma once
 #include "EffectBase.h"
 
-class ID3DX11Effect;
-class ID3D11Device;
+struct ID3DX11Effect;
+struct ID3D11Device;
 
 namespace dae
 {

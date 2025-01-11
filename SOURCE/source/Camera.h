@@ -23,6 +23,7 @@ namespace dae
 		Vector3 forward{Vector3::UnitZ};
 		Vector3 up{Vector3::UnitY};
 		Vector3 right{Vector3::UnitX};
+		Vector2I debugPixel{};
 
 		float totalPitch{};
 		float totalYaw{};
@@ -129,11 +130,12 @@ namespace dae
 			else //reset local offset
 				localOffsetZ = 0;
 
-			//Print pixel x and y
-			//if (mouseState & SDL_BUTTON_RMASK)
-			//{
-			//	std::cout << "x: " << mouseX << ", y: " << mouseY << std::endl;
-			//}
+			//Set debug pixel
+			if (pKeyboardState[SDL_SCANCODE_P])
+			{
+				debugPixel = Vector2I{ mouseX, mouseY };
+				std::cout << "Debug pixel changed to: {" << mouseX << ", " << mouseY << "}" << std::endl;
+			}
 
 			//Control movement using Arrows or WASD, Space and C
 			if (pKeyboardState[SDL_SCANCODE_A] || pKeyboardState[SDL_SCANCODE_LEFT])

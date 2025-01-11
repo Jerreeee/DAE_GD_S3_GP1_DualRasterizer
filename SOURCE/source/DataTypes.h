@@ -10,6 +10,12 @@ namespace dae
 {
 	class Texture;
 
+	struct Vector2I
+	{
+		int x;
+		int y;
+	};
+
 	extern std::vector<std::string> gShadingModeNames;
 	enum class ShadingMode
 	{
