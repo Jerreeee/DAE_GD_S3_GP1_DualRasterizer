@@ -9,7 +9,7 @@ struct SDL_Surface;
 namespace dae
 {
 	class Mesh;
-	class Camera;
+	struct Camera;
 
 	class Renderer final
 	{

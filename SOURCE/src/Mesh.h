@@ -7,7 +7,7 @@ namespace dae
 {
 	class EffectBase;
 	class Texture;
-	class Camera;
+	struct Camera;
 
 	class Mesh final
 	{

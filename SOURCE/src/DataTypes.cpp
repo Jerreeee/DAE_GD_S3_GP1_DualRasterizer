@@ -41,7 +41,7 @@ namespace dae
 			float area = Vector2::Cross(edgeDir, dirToPixel); //2D cross product -> signed area
 			if (std::abs(area) < FLT_EPSILON) //too small
 				return false;
-			if (cullMode == CullMode::None && (isFrontFace && area > 0 || !isFrontFace && area < 0))
+			if (cullMode == CullMode::None && (isFrontFace && area < 0 || !isFrontFace && area > 0))
 				return false;
 			else if (area * flip < 0) //cullMode back/front
 				return false;
