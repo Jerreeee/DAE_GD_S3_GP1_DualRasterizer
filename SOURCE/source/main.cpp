@@ -39,6 +39,7 @@ int main(int argc, char* args[])
 	//Initialize "framework"
 	const auto pTimer = new Timer();
 	const auto pRenderer = new Renderer(pWindow);
+	bool m_PrintFPS{ true };
 
 	//Start loop
 	pTimer->Start();
@@ -72,6 +73,12 @@ int main(int argc, char* args[])
 					pRenderer->ToggleDepth();
 				else if (e.key.keysym.scancode == SDL_SCANCODE_F8)
 					pRenderer->ToggleShowBoundingBoxes();
+				else if (e.key.keysym.scancode == SDL_SCANCODE_F9)
+					pRenderer->CycleCullModes();
+				else if (e.key.keysym.scancode == SDL_SCANCODE_F10)
+					pRenderer->ToggleUseUniformClearColor();
+				else if (e.key.keysym.scancode == SDL_SCANCODE_F11)
+					m_PrintFPS = !m_PrintFPS;
 				break;
 			case SDL_KEYUP:
 				//Test for a key
@@ -84,13 +91,13 @@ int main(int argc, char* args[])
 		//--------- Update ---------
 		pRenderer->Update(pTimer);
 
-		//--------- RenderGPU ---------
+		//--------- GPU ---------
 		pRenderer->Render();
 
 		//--------- Timer ---------
 		pTimer->Update();
 		printTimer += pTimer->GetElapsed();
-		if (printTimer >= 1.f)
+		if (m_PrintFPS && printTimer >= 1.f)
 		{
 			printTimer = 0.f;
 			std::cout << "dFPS: " << pTimer->GetdFPS() << std::endl;

@@ -5,8 +5,6 @@
 
 namespace dae
 {
-	std::vector<std::string> EffectBase::s_SamplerStateNames{ "Point", "Linear", "Anisotropic" };
-
 	EffectBase::EffectBase(ID3D11Device* pDevice, const std::wstring& assetPath) :
 		m_pEffect{ LoadEffect(pDevice, assetPath) }
 	{
@@ -29,11 +27,9 @@ namespace dae
         // Point sampling
         samplerDesc.Filter = D3D11_FILTER_MIN_MAG_MIP_POINT;
         pDevice->CreateSamplerState(&samplerDesc, &m_pSamplerPoint);
-
         // Linear sampling
         samplerDesc.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR;
         pDevice->CreateSamplerState(&samplerDesc, &m_pSamplerLineair);
-
         // Anisotropic sampling
         samplerDesc.Filter = D3D11_FILTER_ANISOTROPIC;
         pDevice->CreateSamplerState(&samplerDesc, &m_pSamplerAnisotropic);
@@ -42,6 +38,27 @@ namespace dae
         m_pDiffuseSamplerStateVariable = m_pEffect->GetVariableByName("gDiffuseSamplerState")->AsSampler();
         if (!m_pDiffuseSamplerStateVariable->IsValid())
             std::wcout << L"m_pDiffuseSamplerStateVariable is not valid\n";
+
+        //Create rasterizer states
+        D3D11_RASTERIZER_DESC rasterizerDesc = {};
+        //default FillMode but needs to be set explicitly for the descriptor to be valid
+        rasterizerDesc.FillMode = D3D11_FILL_SOLID;
+        rasterizerDesc.CullMode = D3D11_CULL_BACK;
+
+        //Back culling
+        rasterizerDesc.CullMode = D3D11_CULL_BACK;
+        pDevice->CreateRasterizerState(&rasterizerDesc, &m_pRasterizerStateCullBack);
+        //Front culling
+        rasterizerDesc.CullMode = D3D11_CULL_FRONT;
+        pDevice->CreateRasterizerState(&rasterizerDesc, &m_pRasterizerStateCullFront);
+        //No culling
+        rasterizerDesc.CullMode = D3D11_CULL_NONE;
+        pDevice->CreateRasterizerState(&rasterizerDesc, &m_pRasterizerStateCullNone);
+
+        //Get Rasterizer state variable
+        m_pRasterizerStateVariable = m_pEffect->GetVariableByName("gRasterizerState")->AsRasterizer();
+        if (!m_pRasterizerStateVariable->IsValid())
+            std::wcout << L"m_pRasterizerStateVariable is not valid\n";
 	}
 
     EffectBase::~EffectBase()
@@ -50,6 +67,11 @@ namespace dae
         m_pSamplerPoint->Release();
         m_pSamplerLineair->Release();
         m_pSamplerAnisotropic->Release();
+
+        m_pRasterizerStateVariable->Release();
+        m_pRasterizerStateCullBack->Release();
+        m_pRasterizerStateCullFront->Release();
+        m_pRasterizerStateCullNone->Release();
 
         m_pMatWorldViewProjVariable->Release();
 
@@ -114,11 +136,11 @@ namespace dae
     {
         return m_pEffect;
     }
-    void EffectBase::SetWorldViewProjVariable(const float* pData)
+    void EffectBase::SetWorldViewProjData(const float* pData)
     {
         m_pMatWorldViewProjVariable->SetMatrix(pData);
     }
-    void EffectBase::SetDiffuseSamplerStateVariable(SamplerState state)
+    void EffectBase::SetDiffuseSamplerState(SamplerState state)
     {
         if (!m_pDiffuseSamplerStateVariable || m_SamplerState == state)
             return;
@@ -135,6 +157,21 @@ namespace dae
             break;
         case SamplerState::Anisotropic:
             m_pDiffuseSamplerStateVariable->SetSampler(0, m_pSamplerAnisotropic);
+            break;
+        }
+    }
+    void EffectBase::SetCullMode(CullMode cullMode)
+    {
+        switch (cullMode)
+        {
+        case CullMode::Back:
+            m_pRasterizerStateVariable->SetRasterizerState(0, m_pRasterizerStateCullBack);
+            break;
+        case CullMode::Front:
+            m_pRasterizerStateVariable->SetRasterizerState(0, m_pRasterizerStateCullFront);
+            break;
+        case CullMode::None:
+            m_pRasterizerStateVariable->SetRasterizerState(0, m_pRasterizerStateCullNone);
             break;
         }
     }

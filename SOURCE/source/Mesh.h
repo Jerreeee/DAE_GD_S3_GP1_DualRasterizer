@@ -12,14 +12,14 @@ namespace dae
 	class Mesh final
 	{
 	public:
-		enum class RenderMethod
+		enum class RasterizerMethod
 		{
 			CPURasterizer, DirectXRasterizer, Both
 		};
 
 		struct InitData
 		{
-			RenderMethod renderMethod{ RenderMethod::Both };
+			RasterizerMethod renderMethod{ RasterizerMethod::Both };
 			Material::Type materialType{};
 			Matrix worldMatrix{};
 			std::vector<VertexIn> vertices{};
@@ -34,12 +34,12 @@ namespace dae
 		~Mesh();
 
 		Material GetMaterial() const;
-		void RenderGPU(ID3D11DeviceContext* pDeviceContext, const Matrix& viewProjMat, const Vector3& cameraPos, EffectBase::SamplerState diffuseSamplerState) const;
+		void RenderGPU(ID3D11DeviceContext* pDeviceContext, const Matrix& viewProjMat, const Vector3& cameraPos, SamplerState diffuseSamplerState, CullMode cullMode) const;
 	
 	public:
 		/* Public so all data members can be accessed from Renderer
 		same as with the CPU rasterizer where the Mesh was a struct with everything public */
-		RenderMethod m_RenderMethod{};
+		RasterizerMethod m_RenderMethod{};
 		Material::Type m_MaterialType{};
 		Matrix m_WorldMatrix{};
 		bool m_Visible{ true };

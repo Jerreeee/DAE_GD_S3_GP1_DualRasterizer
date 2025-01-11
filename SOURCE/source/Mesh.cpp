@@ -159,9 +159,9 @@ namespace dae
 		};
 	}
 
-	void Mesh::RenderGPU(ID3D11DeviceContext* pDeviceContext, const Matrix& viewProjMat, const Vector3& cameraPos, EffectBase::SamplerState diffuseSamplerState) const
+	void Mesh::RenderGPU(ID3D11DeviceContext* pDeviceContext, const Matrix& viewProjMat, const Vector3& cameraPos, SamplerState diffuseSamplerState, CullMode cullMode) const
 	{
-		if (!m_Visible || m_RenderMethod == RenderMethod::CPURasterizer)
+		if (!m_Visible || m_RenderMethod == RasterizerMethod::CPURasterizer)
 			return;
 
 		//1. Set Primitive Topology
@@ -182,7 +182,7 @@ namespace dae
 		//WorldViewProjection matrix
 		Matrix worldViewProjMat = m_WorldMatrix * viewProjMat;
 		float* pWorldViewProjMatData = reinterpret_cast<float*>(&worldViewProjMat);
-		m_pEffect->SetWorldViewProjVariable(pWorldViewProjMatData);
+		m_pEffect->SetWorldViewProjData(pWorldViewProjMatData);
 		if (m_MaterialType == Material::Type::AllMaps)
 		{
 			EffectAdvanced* pAdvancedEffect = static_cast<EffectAdvanced*>(m_pEffect);
@@ -194,7 +194,9 @@ namespace dae
 			pAdvancedEffect->SetCameraPosVariable(pCameraPosData);
 		}
 		//Diffuse Sampler state
-		m_pEffect->SetDiffuseSamplerStateVariable(diffuseSamplerState);
+		m_pEffect->SetDiffuseSamplerState(diffuseSamplerState);
+		//CullMode
+		m_pEffect->SetCullMode(cullMode);
 
 		//6. Draw
 		D3DX11_TECHNIQUE_DESC techDesc{};

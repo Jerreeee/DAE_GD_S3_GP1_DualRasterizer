@@ -4,10 +4,35 @@
 #include <array>
 #include <cstddef>
 #include <memory>
+#include <string>
 
 namespace dae
 {
 	class Texture;
+
+	extern std::vector<std::string> gShadingModeNames;
+	enum class ShadingMode
+	{
+		ObservedArea, Diffuse, Specular, Combined, Count
+	};
+
+	extern std::vector<std::string> gRasterizerMethodNames;
+	enum class RasterizerMethod
+	{
+		CPU, GPU, Count
+	};
+
+	extern std::vector<std::string> gCullModeNames;
+	enum class CullMode
+	{
+		Back, Front, None, Count
+	};
+
+	extern std::vector<std::string> gSamplerStateNames;
+	enum class SamplerState
+	{
+		Point, Linear, Anisotropic, Count
+	};
 
 	struct VertexIn
 	{
@@ -21,7 +46,7 @@ namespace dae
 	struct Vertex
 	{
 		Vector3 position{};
-		ColorRGB color{colors::White};
+		ColorRGB color{ colors::White };
 		Vector2 uv{}; //W2
 		Vector3 normal{}; //W4
 		Vector3 tangent{}; //W4
@@ -53,7 +78,7 @@ namespace dae
 
 		ScreenProjVertex& operator[](int idx);
 		const ScreenProjVertex& operator[](int idx) const;
-		bool HitTest(const Vector2& point2D, std::array<float, 3>& baryCoords) const;
+		bool HitTest(const Vector2& point2D, std::array<float, 3>& baryCoords, CullMode cullMode) const;
 		Vector2 GetEdge2D(int fromIdx, int toIdx) const;
 		Vector3 GetEdge3D(int fromIdx, int toIdx) const;
 		Bounds2DInt GetBounds2DInt(int clampXmin, int clampXMax, int clampYMin, int clampYMax) const;
@@ -66,8 +91,8 @@ namespace dae
 		MemberType InterpolateAttrib(MemberType ScreenProjVertex::* memberPtr, std::array<float, 3> weights, float multiplier) const
 		{
 			MemberType result = ((v0.*memberPtr) / v0.position.w) * weights[0] +
-								((v1.*memberPtr) / v1.position.w) * weights[1] +
-								((v2.*memberPtr) / v2.position.w) * weights[2];
+				((v1.*memberPtr) / v1.position.w) * weights[1] +
+				((v2.*memberPtr) / v2.position.w) * weights[2];
 			return result * multiplier;
 		}
 	};

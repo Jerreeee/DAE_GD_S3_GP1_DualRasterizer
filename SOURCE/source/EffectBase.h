@@ -1,9 +1,10 @@
 #pragma once
 #include <string>
 #include <vector>
+#include "DataTypes.h"
 
-class ID3DX11Effect;
-class ID3D11Device;
+struct ID3DX11Effect;
+struct ID3D11Device;
 
 namespace dae
 {
@@ -12,12 +13,6 @@ namespace dae
 	class EffectBase
 	{
 	public:
-		static std::vector<std::string> s_SamplerStateNames;
-		enum class SamplerState
-		{
-			Point, Linear, Anisotropic, Count
-		};
-
 		EffectBase(ID3D11Device* pDevice, const std::wstring& assetPath);
 		virtual ~EffectBase();
 
@@ -25,8 +20,9 @@ namespace dae
 
 		ID3DX11EffectTechnique* GetTechnique() const;
 		ID3DX11Effect* GetEffect() const;
-		void SetWorldViewProjVariable(const float* pData);
-		void SetDiffuseSamplerStateVariable(SamplerState state);
+		void SetWorldViewProjData(const float* pData);
+		void SetDiffuseSamplerState(SamplerState state);
+		void SetCullMode(CullMode cullMode);
 	protected:
 		ID3DX11Effect* m_pEffect{};
 		ID3DX11EffectTechnique* m_pTechnique{};
@@ -37,5 +33,9 @@ namespace dae
 		ID3D11SamplerState* m_pSamplerLineair{};
 		ID3D11SamplerState* m_pSamplerAnisotropic{};
 		ID3DX11EffectSamplerVariable* m_pDiffuseSamplerStateVariable{};
+		ID3D11RasterizerState* m_pRasterizerStateCullBack{};
+		ID3D11RasterizerState* m_pRasterizerStateCullFront{};
+		ID3D11RasterizerState* m_pRasterizerStateCullNone{};
+		ID3DX11EffectRasterizerVariable* m_pRasterizerStateVariable{};
 	};
 }

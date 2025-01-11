@@ -8,7 +8,10 @@
 namespace dae {
 
 	Renderer::Renderer(SDL_Window* pWindow) :
-		m_pWindow(pWindow)
+		m_pWindow(pWindow),
+		m_UniformClearColor{ 0.1f, 0.1f, 0.1f },
+		m_CPUClearColor{ 0.39f, 0.39f, 0.39f },
+		m_DirectXClearColor{ 0.39f, 0.59f, 0.93f, 1.f }
 	{
 		//Initialize
 		SDL_GetWindowSize(pWindow, &m_Width, &m_Height);
@@ -29,8 +32,9 @@ namespace dae {
 		//Initialize the camera
 		float aspectRatio = float(m_Width) / m_Height;
 		m_pCamera = std::make_unique<Camera>();
-		m_pCamera->Initialize(aspectRatio, 45.f, { 0, 0, -10 });
+		m_pCamera->Initialize(aspectRatio, 45.f, { 0, 0, 0 });
 
+		//Create meshes
 		//Create Triangle Mesh
 		//std::vector<VertexIn> m_Vertices{
 		//	{{ 0,  3, 2}, {1.f, 0.f, 0.f}, {0.5f, 1.0f}},
@@ -62,17 +66,17 @@ namespace dae {
 		//	7,4,8,
 		//	4,5,8
 		//};
-		//quadMeshData.diffuseMapFilePath = "resources/uv_grid_2.png";
+		//quadMeshData.diffuseMapFilePath = "Resources/uv_grid_2.png";
 
 		Matrix vehicleWorldMatrix{
 			{1, 0, 0, 0},
 			{0, 1, 0, 0},
 			{0, 0, 1, 0},
-			{0, 0, 0, 1},
+			{0, 0, 50, 1},
 		};
 		vehicleWorldMatrix *= Matrix::CreateRotationY(0.f * PI / 180.f);
 
-		Mesh::InitData vehicleMeshData{ Mesh::RenderMethod::Both };
+		Mesh::InitData vehicleMeshData{ Mesh::RasterizerMethod::Both };
 		vehicleMeshData.worldMatrix = vehicleWorldMatrix;
 		bool success = Utils::ParseOBJ("Resources/vehicle.obj", vehicleMeshData.vertices, vehicleMeshData.indices, true);
 		vehicleMeshData.materialType = Material::Type::AllMaps;
@@ -81,7 +85,7 @@ namespace dae {
 		vehicleMeshData.specularMapFilePath = "Resources/vehicle_specular.png";
 		vehicleMeshData.glossinessMapFilePath = "Resources/vehicle_gloss.png";
 
-		Mesh::InitData fireMeshData{ Mesh::RenderMethod::DirectXRasterizer };
+		Mesh::InitData fireMeshData{ Mesh::RasterizerMethod::DirectXRasterizer };
 		fireMeshData.worldMatrix = vehicleWorldMatrix;
 		success = Utils::ParseOBJ("Resources/fireFX.obj", fireMeshData.vertices, fireMeshData.indices);
 		fireMeshData.materialType = Material::Type::DiffuseMapOnly;
@@ -115,7 +119,7 @@ namespace dae {
 
 		if (m_RotateMeshes)
 		{
-			const float radPerSec{ 1.f };
+			const float radPerSec{ PI / 4.f };
 			for (std::unique_ptr<Mesh>& pMesh : m_pMeshes)
 			{
 				Matrix t = Matrix::CreateTranslation(pMesh->m_WorldMatrix.GetTranslation());
@@ -132,15 +136,16 @@ namespace dae {
 
 	void Renderer::SetRenderMethod()
 	{
-		switch (m_RenderMethod)
+		switch (m_RasterizerMethod)
 		{
-		case RenderMethod::RenderCPU:
+		case RasterizerMethod::CPU:
 			m_RenderFunc = m_CPURasterizerFunc;
 			break;
-		case RenderMethod::RenderGPU:
+		case RasterizerMethod::GPU:
 			m_RenderFunc = m_DirectXRasterizerFunc;
 			break;
 		}
+		std::cout << "Rasterizer method change to: " << gRasterizerMethodNames[int(m_RasterizerMethod)] << "\n";
 	}
 
 	float Renderer::Remap(float value, float low1, float high1, float low2, float high2) const
@@ -166,14 +171,22 @@ namespace dae {
 		SDL_LockSurface(m_pBackBuffer);
 
 		//Reset backbuffer
-		uint8_t defaultBg = 100;
-		SDL_FillRect(m_pBackBuffer, nullptr, SDL_MapRGB(m_pBackBuffer->format, defaultBg, defaultBg, defaultBg));
+		if (m_UseUniformClearColor)
+			SDL_FillRect(m_pBackBuffer, nullptr, SDL_MapRGB(m_pBackBuffer->format,
+				uint8_t(m_UniformClearColor.r * 255.f),
+				uint8_t(m_UniformClearColor.g * 255.f),
+				uint8_t(m_UniformClearColor.b * 255.f)));
+		else
+			SDL_FillRect(m_pBackBuffer, nullptr, SDL_MapRGB(m_pBackBuffer->format,
+				uint8_t(m_CPUClearColor.r * 255.f),
+				uint8_t(m_CPUClearColor.g * 255.f),
+				uint8_t(m_CPUClearColor.b * 255.f)));
 		//Reset depth buffer
 		std::fill_n(m_pDepthBufferPixels, m_Width * m_Height, 1.f);
 
 		for (std::unique_ptr<Mesh>& pMesh : m_pMeshes)
 		{
-			if (!pMesh->m_Visible || pMesh->m_RenderMethod == Mesh::RenderMethod::DirectXRasterizer)
+			if (!pMesh->m_Visible || pMesh->m_RenderMethod == Mesh::RasterizerMethod::DirectXRasterizer)
 				continue;
 
 			//### PROJECTION STAGE ###
@@ -279,7 +292,7 @@ namespace dae {
 				Vector2 pixel = { px + 0.5f, py + 0.5f };
 
 				std::array<float, 3> baryCoords{};
-				bool inside = triangle.HitTest(pixel, baryCoords);
+				bool inside = triangle.HitTest(pixel, baryCoords, m_CullMode);
 				if (!inside)
 					continue;
 
@@ -321,18 +334,14 @@ namespace dae {
 	{
 		Bounds2DInt bounds = triangle.GetBounds2DInt(0, m_Width, 0, m_Height);
 		for (int px{ bounds.xMin }; px < bounds.xMax; ++px)
-		{
 			for (int py{ bounds.yMin }; py < bounds.yMax; ++py)
-			{
 				SetPixelColor(colors::White, px, py);
-			}
-		}
 	}
 
 	void Renderer::CPUPixelShader(const PixelData& p, const Material& mat)
 	{
 		ColorRGB finalColor{ 1.f, 1.f, 1.f };
-		const Vector3 lightDirection = { 0.577f, -0.577, 0.577 };
+		const Vector3 lightDirection = { 0.577f, -0.577f, 0.577f };
 		const float lightIntensity = 7.f;
 		const float shininess = 25.f;
 		const ColorRGB ambientColor = { 0.03f, 0.03f, 0.03f };
@@ -417,13 +426,18 @@ namespace dae {
 			return;
 
 		//1. Clear RTV & DSV
-		constexpr float color[4] = { 0.f, 0.f, 0.3f, 1.f };
-		m_pDeviceContext->ClearRenderTargetView(m_pRenderTargetView, color);
+		if (m_UseUniformClearColor)
+		{
+			float color[4]{ m_UniformClearColor.r, m_UniformClearColor.g, m_UniformClearColor.b, 1.f };
+			m_pDeviceContext->ClearRenderTargetView(m_pRenderTargetView, color);
+		}
+		else
+			m_pDeviceContext->ClearRenderTargetView(m_pRenderTargetView, m_DirectXClearColor);
 		m_pDeviceContext->ClearDepthStencilView(m_pDepthStencilView, D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.f, 0);
 	
-		//2. Set PIPELINE + INVOKE INVOKE DRAW CALLS (=RENDER)
+		//2. Set PIPELINE + INVOKE DRAW CALLS (=RENDER)
 		for (const std::unique_ptr<Mesh>& pMesh : m_pMeshes)
-			pMesh->RenderGPU(m_pDeviceContext, m_pCamera->GetViewProjectionMatrix(), m_pCamera->origin, m_SamplerState);
+			pMesh->RenderGPU(m_pDeviceContext, m_pCamera->GetViewProjectionMatrix(), m_pCamera->origin, m_SamplerState, m_CullMode);
 
 		//3. Present Backbuffer (SWAP)
 		m_pSwapChain->Present(0, 0);
@@ -431,9 +445,9 @@ namespace dae {
 
 	void Renderer::ToggleRenderMethod()
 	{
-		int idx = int(m_RenderMethod);
-		++idx %= int(RenderMethod::Count);
-		m_RenderMethod = RenderMethod(idx);
+		int idx = int(m_RasterizerMethod);
+		++idx %= int(RasterizerMethod::Count);
+		m_RasterizerMethod = RasterizerMethod(idx);
 		SetRenderMethod();
 	}
 
@@ -445,6 +459,19 @@ namespace dae {
 	void Renderer::ToggleRotateMeshes()
 	{
 		m_RotateMeshes = !m_RotateMeshes;
+	}
+
+	void Renderer::CycleCullModes()
+	{
+		int idx = int(m_CullMode);
+		++idx %= int(CullMode::Count);
+		m_CullMode = CullMode(idx);
+		std::cout << "CullMode changed to: " << gCullModeNames[idx] << "\n";
+	}
+
+	void Renderer::ToggleUseUniformClearColor()
+	{
+		m_UseUniformClearColor = !m_UseUniformClearColor;
 	}
 
 	void Renderer::ToggleFireFXMesh()
@@ -571,18 +598,19 @@ namespace dae {
 	void Renderer::CycleSamplerState()
 	{
 		int idx = int(m_SamplerState);
-		++idx %= int(EffectBase::SamplerState::Count);
-		m_SamplerState = EffectBase::SamplerState(idx);
-		std::cout << "SamplerState changed to: " << EffectBase::s_SamplerStateNames[idx] << "\n";
+		++idx %= int(SamplerState::Count);
+		m_SamplerState = SamplerState(idx);
+		std::cout << "SamplerState changed to: " << gSamplerStateNames[idx] << "\n";
 	}
 
 	void Renderer::CycleShadingMode()
 	{
 		if (m_ShowDepth)
 			return;
-		int currentIdx = int(m_ShadingMode);
-		++currentIdx %= int(ShadingMode::Count);
-		m_ShadingMode = ShadingMode(currentIdx);
+		int idx = int(m_ShadingMode);
+		++idx %= int(ShadingMode::Count);
+		m_ShadingMode = ShadingMode(idx);
+		std::cout << "ShadingMode changed to: " << gShadingModeNames[idx] << "\n";
 	}
 
 	void Renderer::ToggleNormalMap()

@@ -1,7 +1,8 @@
-float4x4 gWorldViewProj : WorldViewProjection;
+float4x4 gWorldViewProj : WORLD_VIEW_PROJECTION;
 float4x4 gWorldMatrix : WORLD;
 float3 gCameraPos : CAMERA;
-SamplerState gDiffuseSamplerState : DiffuseSamplerState;
+SamplerState gDiffuseSamplerState : DIFFUSE_SAMPLER_STATE;
+RasterizerState gRasterizerState: RASTERIZER_STATE;
 
 Texture2D gDiffuseMap : DiffuseMap;
 Texture2D gNormalMap : NormalMap;
@@ -12,7 +13,7 @@ static float3 gLightDirection = float3(0.577f, -0.577f, 0.577f);
 static double PI = 3.141592653589793115997963468544185161590576171875;
 static float gLightIntensity = 7.f;
 static float gShininess = 25.f;
-static float3 gAmbientColor = float3(0.03f, 0.03f, 0.03f);
+static float3 gAmbientColor = float3(0.025f, 0.025f, 0.025f);
 
 //--------------------
 // Input Output Structs
@@ -145,11 +146,6 @@ float4 PS(VS_OUTPUT input) : SV_TARGET
     //return float4(pixelColor, 1.f);
     return float4(gLightIntensity * BRDF * observedArea, 1.f);
 }
-
-RasterizerState gRasterizerState
-{
-    //default
-};
 
 BlendState gBlendState
 {

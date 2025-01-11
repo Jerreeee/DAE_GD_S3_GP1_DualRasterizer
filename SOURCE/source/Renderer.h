@@ -28,6 +28,8 @@ namespace dae
 		//Shared
 		void ToggleRenderMethod(); //F1
 		void ToggleRotateMeshes(); //F2
+		void CycleCullModes(); //F9
+		void ToggleUseUniformClearColor(); //F10
 		//GPU
 		void ToggleFireFXMesh(); //F3
 		void CycleSamplerState(); //F4
@@ -43,6 +45,7 @@ namespace dae
 		void SetRenderMethod();
 		float Remap(float value, float low1, float high1, float low2, float high2) const;
 		void SetPixelColor(const ColorRGB& c, int px, int py);
+		
 		//CPU
 		void RenderCPU();
 		void CPUVertexTransformationFunction(std::unique_ptr<Mesh>& mesh) const;
@@ -53,6 +56,7 @@ namespace dae
 		void CPUPixelShader(const PixelData& p, const Material& mat);
 		ColorRGB Lambert(float kd, const ColorRGB& cd) const;
 		ColorRGB Phong(float ks, float exp, const ColorRGB& specularColor, const Vector3& l, const Vector3& v, const Vector3& n) const;
+		
 		//GPU
 		void RenderGPU() const;
 
@@ -63,16 +67,15 @@ namespace dae
 		int m_Width{};
 		int m_Height{};
 		bool m_RotateMeshes{};
+		bool m_UseUniformClearColor{};
+		CullMode m_CullMode{ CullMode::Back };
+		ColorRGB m_UniformClearColor{};
 
 		std::unique_ptr<Camera> m_pCamera{};
 		std::vector<std::unique_ptr<Mesh>> m_pMeshes{};
 
 		//Render Methods
-		enum class RenderMethod
-		{
-			RenderCPU, RenderGPU, Count
-		};
-		RenderMethod m_RenderMethod{ RenderMethod::RenderGPU };
+		RasterizerMethod m_RasterizerMethod{ RasterizerMethod::GPU };
 		std::function<void()> m_RenderFunc{};
 		std::function<void()> m_CPURasterizerFunc{};
 		std::function<void()> m_DirectXRasterizerFunc{};
@@ -81,18 +84,16 @@ namespace dae
 		bool m_ShowDepth{};
 		bool m_ShowNormalMap{ true };
 		bool m_ShowBoundingBoxes{};
+		ColorRGB m_CPUClearColor{};
 		SDL_Surface* m_pFrontBuffer{ nullptr };
 		SDL_Surface* m_pBackBuffer{ nullptr };
 		uint32_t* m_pBackBufferPixels{};
 		float* m_pDepthBufferPixels{};
-		enum class ShadingMode
-		{
-			ObservedArea, Diffuse, Specular, Combined, Count
-		};
 		ShadingMode m_ShadingMode{ ShadingMode::Combined };
 
 		//DirectX Rasterizer
 		bool m_IsDirectXInitialized{ false };
+		float m_DirectXClearColor[4]{};
 		HRESULT InitializeDirectX();
 		ID3D11Device* m_pDevice{};
 		ID3D11DeviceContext* m_pDeviceContext{};
@@ -101,6 +102,6 @@ namespace dae
 		ID3D11DepthStencilView* m_pDepthStencilView{};
 		ID3D11Resource* m_pRenderTargetBuffer{};
 		ID3D11RenderTargetView* m_pRenderTargetView{};
-		EffectBase::SamplerState m_SamplerState{ EffectBase::SamplerState::Point };
+		SamplerState m_SamplerState{ SamplerState::Point };
 	};
 }
