@@ -288,6 +288,9 @@ namespace dae {
 		{
 			for (int py{ bounds.yMin }; py < bounds.yMax; ++py)
 			{
+				if (m_BreakOnDebugPixel && px == m_DebugPixel.x && py == m_DebugPixel.y)
+					int i = 0; //set breakpoint on this line
+
 				int pixelIdx = px + py * m_Width;
 				Vector2 pixel = { px + 0.5f, py + 0.5f };
 
@@ -453,7 +456,26 @@ namespace dae {
 
 	void Renderer::ToggleShowBoundingBoxes()
 	{
+		if (m_RasterizerMethod != RasterizerMethod::CPU)
+			return;
 		m_ShowBoundingBoxes = !m_ShowBoundingBoxes;
+		m_ShowDepth = false;
+	}
+
+	void Renderer::ToggleBreakOnDebugPixel()
+	{
+		if (m_RasterizerMethod != RasterizerMethod::CPU)
+			return;
+		m_BreakOnDebugPixel = !m_BreakOnDebugPixel;
+		std::cout << "BreakOnDebugPixel changed to: " << std::boolalpha << m_BreakOnDebugPixel << "\n";
+	}
+
+	void Renderer::SetDebugPixel()
+	{
+		if (m_RasterizerMethod != RasterizerMethod::CPU)
+			return;
+		SDL_GetMouseState(&m_DebugPixel.x, &m_DebugPixel.y);
+		std::cout << "DebugPixel changed to: {" << m_DebugPixel.x << ", " << m_DebugPixel.y << "}\n";
 	}
 
 	void Renderer::ToggleRotateMeshes()
@@ -474,8 +496,20 @@ namespace dae {
 		m_UseUniformClearColor = !m_UseUniformClearColor;
 	}
 
+	void Renderer::IncreaseCameraSpeed(const Timer* pTimer)
+	{
+		m_pCamera->movementSpeed += 10.f * pTimer->GetElapsed();
+	}
+
+	void Renderer::ResetCamera()
+	{
+		m_pCamera->Reset();
+	}
+
 	void Renderer::ToggleFireFXMesh()
 	{
+		if (m_RasterizerMethod != RasterizerMethod::GPU)
+			return;
 		m_pMeshes[1]->m_Visible = !m_pMeshes[1]->m_Visible;
 	}
 
@@ -597,6 +631,8 @@ namespace dae {
 
 	void Renderer::CycleSamplerState()
 	{
+		if (m_RasterizerMethod != RasterizerMethod::GPU)
+			return;
 		int idx = int(m_SamplerState);
 		++idx %= int(SamplerState::Count);
 		m_SamplerState = SamplerState(idx);
@@ -605,7 +641,7 @@ namespace dae {
 
 	void Renderer::CycleShadingMode()
 	{
-		if (m_ShowDepth)
+		if (m_RasterizerMethod != RasterizerMethod::CPU || m_ShowDepth)
 			return;
 		int idx = int(m_ShadingMode);
 		++idx %= int(ShadingMode::Count);
@@ -615,13 +651,16 @@ namespace dae {
 
 	void Renderer::ToggleNormalMap()
 	{
-		if (m_ShowDepth)
+		if (m_RasterizerMethod != RasterizerMethod::CPU || m_ShowDepth || m_ShowBoundingBoxes)
 			return;
 		m_ShowNormalMap = !m_ShowNormalMap;
 	}
 
 	void Renderer::ToggleDepth()
 	{
+		if (m_RasterizerMethod != RasterizerMethod::CPU)
+			return;
 		m_ShowDepth = !m_ShowDepth;
+		m_ShowBoundingBoxes = false;
 	}
 }

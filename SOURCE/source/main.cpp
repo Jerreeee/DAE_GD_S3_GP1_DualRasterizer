@@ -36,10 +36,12 @@ int main(int argc, char* args[])
 	if (!pWindow)
 		return 1;
 
+	const Uint8* pKeyState = SDL_GetKeyboardState(NULL);
+
 	//Initialize "framework"
 	const auto pTimer = new Timer();
 	const auto pRenderer = new Renderer(pWindow);
-	bool m_PrintFPS{ true };
+	bool printFPS{ true };
 
 	//Start loop
 	pTimer->Start();
@@ -57,6 +59,9 @@ int main(int argc, char* args[])
 				isLooping = false;
 				break;
 			case SDL_KEYDOWN:
+				if (e.key.repeat)
+					break;
+
 				if (e.key.keysym.scancode == SDL_SCANCODE_F1)
 					pRenderer->ToggleRenderMethod();
 				else if (e.key.keysym.scancode == SDL_SCANCODE_F2)
@@ -78,15 +83,23 @@ int main(int argc, char* args[])
 				else if (e.key.keysym.scancode == SDL_SCANCODE_F10)
 					pRenderer->ToggleUseUniformClearColor();
 				else if (e.key.keysym.scancode == SDL_SCANCODE_F11)
-					m_PrintFPS = !m_PrintFPS;
-				break;
-			case SDL_KEYUP:
-				//Test for a key
-				//if (e.key.keysym.scancode == SDL_SCANCODE_X)
+					printFPS = !printFPS;
+				else if (e.key.keysym.scancode == SDL_SCANCODE_P && !e.key.repeat)
+					pRenderer->SetDebugPixel();
+				else if (e.key.keysym.scancode == SDL_SCANCODE_B && !e.key.repeat)
+					pRenderer->ToggleBreakOnDebugPixel();
+				else if (e.key.keysym.scancode == SDL_SCANCODE_R && !e.key.repeat)
+					pRenderer->ResetCamera();
 				break;
 			default: ;
 			}
 		}
+		//Check key states
+		if (pKeyState[SDL_SCANCODE_LSHIFT])
+		{
+			pRenderer->IncreaseCameraSpeed(pTimer);
+		}
+
 
 		//--------- Update ---------
 		pRenderer->Update(pTimer);
@@ -97,7 +110,7 @@ int main(int argc, char* args[])
 		//--------- Timer ---------
 		pTimer->Update();
 		printTimer += pTimer->GetElapsed();
-		if (m_PrintFPS && printTimer >= 1.f)
+		if (printFPS && printTimer >= 1.f)
 		{
 			printTimer = 0.f;
 			std::cout << "dFPS: " << pTimer->GetdFPS() << std::endl;

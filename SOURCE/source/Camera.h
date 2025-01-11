@@ -23,13 +23,12 @@ namespace dae
 		Vector3 forward{Vector3::UnitZ};
 		Vector3 up{Vector3::UnitY};
 		Vector3 right{Vector3::UnitX};
-		Vector2I debugPixel{};
 
 		float totalPitch{};
 		float totalYaw{};
 		float localOffsetZ{};
 
-		const float movementSpeed{ 30.0f };
+		float movementSpeed{ 30.0f };
 
 		Matrix worldMatrix{};
 		Matrix viewMatrix{};
@@ -76,6 +75,7 @@ namespace dae
 			up = { Vector3::UnitY };
 			right = { Vector3::UnitX };
 			CalculateViewMatrix();
+			movementSpeed = 30.f;
 		}
 
 		void CalculateViewMatrix()
@@ -129,13 +129,6 @@ namespace dae
 			}
 			else //reset local offset
 				localOffsetZ = 0;
-
-			//Set debug pixel
-			if (pKeyboardState[SDL_SCANCODE_P])
-			{
-				debugPixel = Vector2I{ mouseX, mouseY };
-				std::cout << "Debug pixel changed to: {" << mouseX << ", " << mouseY << "}" << std::endl;
-			}
 
 			//Control movement using Arrows or WASD, Space and C
 			if (pKeyboardState[SDL_SCANCODE_A] || pKeyboardState[SDL_SCANCODE_LEFT])

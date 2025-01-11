@@ -26,18 +26,23 @@ namespace dae
 		void Render();
 
 		//Shared
-		void ToggleRenderMethod(); //F1
-		void ToggleRotateMeshes(); //F2
-		void CycleCullModes(); //F9
+		void ToggleRenderMethod();			//F1
+		void ToggleRotateMeshes();			//F2
+		void CycleCullModes();				//F9
 		void ToggleUseUniformClearColor(); //F10
+		void IncreaseCameraSpeed(const Timer* pTimer); //LShift
+		void ResetCamera();					//R
 		//GPU
-		void ToggleFireFXMesh(); //F3
-		void CycleSamplerState(); //F4
+		void ToggleFireFXMesh();			//F3
+		void CycleSamplerState();			//F4
 		//CPU
-		void CycleShadingMode(); //F5
-		void ToggleNormalMap(); //F6
-		void ToggleDepth(); //F7
-		void ToggleShowBoundingBoxes(); //F8
+		void CycleShadingMode();			//F5
+		void ToggleNormalMap();				//F6
+		void ToggleDepth();					//F7
+		void ToggleShowBoundingBoxes();		//F8
+		//CPU Debug
+		void ToggleBreakOnDebugPixel();		//B
+		void SetDebugPixel();				//P
 	private:
 		//#####################
 		// Member functions
@@ -70,6 +75,8 @@ namespace dae
 		bool m_UseUniformClearColor{};
 		CullMode m_CullMode{ CullMode::Back };
 		ColorRGB m_UniformClearColor{};
+		bool m_BreakOnDebugPixel{};
+		Vector2I m_DebugPixel{};
 
 		std::unique_ptr<Camera> m_pCamera{};
 		std::vector<std::unique_ptr<Mesh>> m_pMeshes{};
